@@ -1,0 +1,846 @@
+# BUILD A COMPLETE, FUNCTIONAL, DEPLOYED FULL-STACK WEBSITE: ORGANIC VEG BOX
+
+Act as a senior full-stack developer, UI/UX designer, Firebase architect, database engineer and deployment specialist. Build a complete, professional, responsive and genuinely functional web application for my venture, **Organic Veg Box**.
+
+This is not a request for a static website, design mockup or frontend-only prototype. I need a working full-stack application with real authentication, a connected database, persistent customer records, a functional owner/admin dashboard and a publicly accessible deployed website link.
+
+Read all requirements carefully. Implement the complete application, test it, fix errors and guide me through any setup that requires my approval.
+
+---
+
+# PART 1: BUSINESS INFORMATION AND WEBSITE PURPOSE
+
+## 1. Business Overview
+
+**Business Name:** Organic Veg Box
+
+**Business Location:** Dehradun, Uttarakhand, India.
+
+**Business Concept:**
+
+Organic Veg Box is a vegetable delivery venture that aims to deliver fresh, seasonal vegetables directly to customers' homes. It focuses on making healthy eating convenient through carefully selected vegetable boxes, transparent sourcing information, doorstep delivery and flexible weekly or monthly subscription options.
+
+The business aims to support local farmers and provide customers with a convenient alternative to traditional vegetable shopping.
+
+**Important:** Do not claim that the business has certified organic products, verified farmer partnerships, laboratory-tested produce or guaranteed pesticide-free vegetables unless such evidence is actually provided. Use careful wording such as fresh, seasonal and transparently sourced vegetables. Allow the administrator to add verified organic certifications and sourcing information later.
+
+## 2. Target Customers
+
+The primary target audience is:
+
+- Health-conscious working families aged 25–45.
+- Middle-income households in Dehradun.
+- Working professionals with busy schedules.
+- Fitness-conscious individuals.
+- People who prefer fresh vegetables and convenient home delivery.
+- Customers who value quality, convenience and transparent sourcing.
+
+## 3. Customer Problem
+
+Customers often find it difficult to access fresh, good-quality and trustworthy vegetables conveniently. They may have concerns about freshness, inconsistent quality, pesticide residues, sourcing transparency and the time required to visit vegetable markets.
+
+## 4. Main Value Proposition
+
+Organic Veg Box should communicate:
+
+- Fresh and seasonal vegetables.
+- Convenient doorstep delivery.
+- Weekly and monthly subscription options.
+- Transparent sourcing information.
+- A convenient shopping experience.
+- Support for local farmers.
+
+The website should communicate trust, freshness, convenience and simplicity.
+
+---
+
+# PART 2: TECHNOLOGY AND APPLICATION ARCHITECTURE
+
+Build a real full-stack application using:
+
+**Frontend**
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Responsive design for mobile, tablet and desktop.
+
+**Backend**
+- Node.js server-side runtime supported by Google AI Studio.
+- Secure server-side API endpoints.
+- Proper input validation and error handling.
+- Server-side authorization for sensitive operations.
+
+**Database and Authentication**
+- Firebase Authentication.
+- Firebase Cloud Firestore.
+- Firebase Admin SDK for secure administrative operations.
+- Firebase Storage for product images, if required.
+
+**Hosting and Deployment**
+- Deploy using Google AI Studio's supported deployment workflow, preferably Google Cloud Run.
+- Generate a real public HTTPS URL.
+- Connect the deployed application to the same Firebase project used by the application.
+- Do not leave the final application dependent on a local development server or temporary preview link.
+
+Use the actual Firebase integration available in Google AI Studio. If Firebase has not been connected, guide me through connecting or creating the Firebase project. Do not pretend that a project has been connected when it has not.
+
+---
+
+# PART 3: MOST IMPORTANT REQUIREMENT — REAL LOGIN CREDENTIALS AND AUTHENTICATION
+
+This is one of the most important requirements because my professor will personally open and inspect the website.
+
+I need a real working login system, not a dummy login screen.
+
+## 1. Owner/Admin Login
+
+Create a dedicated and secure Owner/Admin login system.
+
+Use the following owner email as the initial owner account email:
+
+**nisha.0251mba343@dgu.ac.in**
+
+The owner must be able to set a private password through a secure first-time account setup or password creation process.
+
+Important requirements:
+
+- Do not invent a password and display it as if it is already active.
+- Do not hardcode an admin password in the frontend or source code.
+- Do not store passwords in Firestore or browser local storage.
+- Use Firebase Authentication Email/Password authentication.
+- Provide a secure password reset option.
+- Verify the owner's email.
+- Give the owner the ADMIN role using Firebase Admin SDK and a secure server-side custom-claims process.
+- Do not allow customers to assign themselves an ADMIN role.
+- Do not trust a role value supplied by the frontend.
+- Protect every admin route and admin API.
+- Do not allow ordinary customers to access the Admin Dashboard.
+
+Create a secure one-time owner account bootstrap process:
+
+1. The owner registers or creates an account using the owner email above.
+2. The owner verifies the email.
+3. A secure server-side setup process verifies the owner email and assigns the ADMIN custom claim through Firebase Admin SDK.
+4. Disable the bootstrap process after successful activation.
+5. The owner can then log in normally and access the Admin Dashboard.
+
+If manual activation is required, provide exact instructions and the required secure setup command or procedure. Never expose service-account credentials or secret keys in the frontend.
+
+## 2. Customer Registration and Login
+
+Customers should be able to:
+
+- Create an account using their name, email and password.
+- Log in using their registered email and password.
+- Log out securely.
+- Reset a forgotten password.
+- Verify their email.
+- Access their personal dashboard.
+- View their previous orders.
+- Manage their delivery addresses.
+- View their subscriptions.
+- Update their profile information.
+
+Customer authentication must use Firebase Authentication.
+
+Save customer profile information in Firestore, but never save customer passwords in Firestore.
+
+## 3. Login Testing
+
+Actually test:
+
+- Owner registration or first-time setup.
+- Owner login.
+- Admin dashboard access.
+- Customer registration.
+- Customer login.
+- Customer logout.
+- Customer login again.
+- Password reset.
+- Unauthorized access to admin pages.
+
+Do not claim that any login works unless it has actually been tested.
+
+---
+
+# PART 4: WEBSITE DESIGN AND USER EXPERIENCE
+
+Create a premium, clean, modern and trustworthy vegetable delivery website.
+
+## Design Direction
+
+The visual identity should communicate:
+
+- Freshness.
+- Natural produce.
+- Health.
+- Trust.
+- Convenience.
+- Sustainability.
+
+Suggested visual style:
+
+- Natural green as the primary brand colour.
+- White and warm cream backgrounds.
+- Subtle earthy tones.
+- Clean typography.
+- High-quality vegetable and farm imagery.
+- Rounded cards and subtle shadows.
+- Clear navigation and readable text.
+- Modern buttons and smooth, subtle animations.
+
+Avoid an overly complicated design, excessive animations, cluttered sections or an artificial-looking template.
+
+The website should look like a professional Indian vegetable delivery startup.
+
+It must work properly on:
+- Desktop computers.
+- Laptops.
+- Android phones.
+- iPhones.
+- Tablets.
+
+Create a consistent logo or wordmark for Organic Veg Box using a simple vegetable or leaf-inspired visual identity. Keep the branding consistent across the website.
+
+---
+
+# PART 5: CUSTOMER-FACING WEBSITE PAGES
+
+Build the following pages with working navigation.
+
+## 1. Homepage
+
+Include:
+
+- Organic Veg Box branding.
+- Navigation menu.
+- Hero section with a strong headline.
+- Fresh vegetable imagery.
+- Short business introduction.
+- Shop Now button.
+- Explore Subscription button.
+- Why Choose Organic Veg Box section.
+- How It Works section.
+- Featured vegetable boxes.
+- Freshness and sourcing information.
+- Customer testimonials section, using clearly labelled sample placeholders until genuine testimonials are added.
+- Frequently Asked Questions.
+- Contact section.
+- Footer with navigation, contact information and social media placeholders.
+
+Suggested headline:
+
+**Fresh Vegetables. Delivered to Your Doorstep.**
+
+Suggested supporting message:
+
+Discover fresh, seasonal vegetables with convenient home delivery from Organic Veg Box. Make everyday vegetable shopping simpler.
+
+Do not invent a business phone number, address beyond the known business location, social media account or customer reviews. Make these editable from the admin dashboard.
+
+## 2. Shop / Product Catalogue
+
+Create a proper product catalogue.
+
+Each product should support:
+
+- Product name.
+- Product image.
+- Description.
+- Category.
+- Price.
+- Unit or quantity.
+- Availability status.
+- Seasonal availability.
+- Product sourcing information, where available.
+
+Create categories such as:
+
+- Leafy Vegetables.
+- Daily Essentials.
+- Seasonal Vegetables.
+- Vegetable Boxes.
+
+Use reasonable sample product entries only as clearly identified editable demo content. Do not imply that products are currently in stock unless the administrator confirms availability.
+
+Allow the admin to add, edit, deactivate and delete products.
+
+## 3. Vegetable Box Details
+
+Create a dedicated product page for the weekly vegetable box.
+
+Initial proposed introductory price:
+
+**₹499 per weekly vegetable box.**
+
+This is a proposed estimate and must be editable by the administrator.
+
+Do not invent a fixed list of vegetables or box weight. Allow the administrator to configure the box contents, quantity, description and availability.
+
+Include:
+- Product description.
+- Price.
+- Contents managed by admin.
+- Delivery information.
+- Subscription option.
+- Add to Cart button.
+- Buy Now button.
+
+## 4. Subscription Page
+
+Provide:
+
+- Weekly subscription option.
+- Monthly subscription option.
+- Subscription details.
+- Price.
+- Delivery frequency.
+- Subscription status.
+- Start date.
+- Next delivery date.
+- Cancellation or pause request.
+
+The weekly box has an initial proposed price of ₹499.
+
+The monthly subscription price and exact terms are not specified. Keep them configurable through the Admin Dashboard. Do not automatically calculate or invent a monthly subscription price.
+
+Do not claim automatic recurring payments unless a real recurring payment provider has been integrated and tested.
+
+## 5. About Us Page
+
+Explain the Organic Veg Box concept, its purpose, customer benefits and intention to support local farmers.
+
+Keep the language simple, professional and authentic.
+
+Do not fabricate the history of the company, existing farmer partnerships or achievements.
+
+## 6. Contact Page
+
+Include:
+- Customer name.
+- Email.
+- Phone number (optional).
+- Message.
+- Submit button.
+
+Save submitted messages in Firestore and make them visible in the Admin Dashboard.
+
+Use configurable business contact details rather than inventing them.
+
+---
+
+# PART 6: CART, CHECKOUT AND ORDER MANAGEMENT
+
+Create a genuinely functional shopping process.
+
+## Cart
+
+Customers should be able to:
+
+- Add products to cart.
+- Remove products.
+- Change quantities.
+- View subtotal.
+- View delivery charges, if configured.
+- View final total.
+- Continue shopping.
+- Proceed to checkout.
+
+## Checkout
+
+Collect:
+
+- Customer name.
+- Phone number.
+- Delivery address.
+- City.
+- State.
+- PIN code.
+- Delivery instructions.
+- Selected delivery date, if available.
+
+Recalculate all prices and totals on the server. Never trust prices or totals sent by the browser.
+
+Validate product availability and quantity before placing an order.
+
+Prevent accidental duplicate orders.
+
+## Payment
+
+Initially provide Cash on Delivery or a clearly labelled manual payment option.
+
+Do not create a fake payment gateway or show false payment success.
+
+If an online payment provider is not configured, explain that online payment integration is pending.
+
+Store payment method and payment status with each order.
+
+## Order Confirmation
+
+After a successful order:
+
+- Generate a unique order ID.
+- Save the order in Firestore.
+- Show an order confirmation page.
+- Display the order summary.
+- Show order status.
+- Make the order visible in the customer's dashboard and Admin Dashboard.
+
+---
+
+# PART 7: CUSTOMER DASHBOARD
+
+Create a protected customer dashboard.
+
+Include:
+
+1. Welcome section.
+2. Customer profile.
+3. My Orders.
+4. Order details.
+5. Order history.
+6. My Subscriptions.
+7. Delivery addresses.
+8. Account settings.
+9. Password reset option.
+10. Logout.
+
+Customers must only be able to view and modify their own permitted records.
+
+---
+
+# PART 8: OWNER / ADMIN DASHBOARD
+
+This is a critical feature.
+
+Create a separate, protected and fully functional Admin Dashboard accessible only to the verified owner/admin.
+
+The dashboard should have a professional interface and sidebar navigation.
+
+## Admin Dashboard Overview
+
+Display:
+
+- Total registered customers.
+- Total orders.
+- Pending orders.
+- Completed orders.
+- Active subscriptions.
+- Total sales.
+- Monthly sales.
+- Recent orders.
+- Product availability.
+
+All statistics must come from actual Firestore data. Do not display fabricated business performance figures.
+
+## Customer Management
+
+Allow the owner to:
+
+- View registered customers.
+- Search customers.
+- View customer details.
+- View their order history.
+- View subscription details.
+- Deactivate or reactivate accounts through a secure process.
+
+Do not expose customer passwords.
+
+## Product Management
+
+Allow the owner to:
+
+- Add products.
+- Edit product details.
+- Upload product images.
+- Change prices.
+- Update categories.
+- Update availability.
+- Manage seasonal products.
+- Delete or deactivate products.
+
+## Order Management
+
+Allow the owner to:
+
+- View all orders.
+- Search orders by order ID or customer.
+- Filter by date and status.
+- View order details.
+- Update order status.
+
+Use statuses such as:
+
+- Pending.
+- Confirmed.
+- Preparing.
+- Out for Delivery.
+- Delivered.
+- Cancelled.
+
+Customers should be able to see relevant updates in their own dashboard.
+
+## Subscription Management
+
+Allow the owner to:
+
+- View subscriptions.
+- Create and edit subscription plans.
+- Configure weekly and monthly prices.
+- Configure delivery frequency.
+- View active and paused subscriptions.
+- Update subscription status.
+- Manage subscription requests.
+
+## Business Settings
+
+Allow the owner to configure:
+
+- Business name.
+- Logo.
+- Contact information.
+- Delivery areas.
+- Delivery charges.
+- Minimum order amount.
+- Weekly box price.
+- Monthly subscription price.
+- Product availability.
+- Homepage content.
+- Social media links.
+- Business operating information.
+
+Do not hardcode business settings that should be editable.
+
+## Contact Messages
+
+Show customer enquiries submitted through the Contact page.
+
+Allow the owner to view and mark messages as resolved.
+
+---
+
+# PART 9: BUSINESS FINANCIAL DASHBOARD AND UNIT ECONOMICS
+
+Create a private financial section inside the Admin Dashboard.
+
+This information must never be visible to ordinary customers.
+
+Use the following proposed venture estimates as initial editable settings:
+
+| Financial Metric | Proposed Estimate |
+|---|---:|
+| Weekly box selling price | ₹499 |
+| Variable cost per box | ₹350 |
+| Contribution per box | ₹149 |
+| Monthly fixed operating cost | ₹10,000 |
+| Expected monthly customers | 50 |
+| Purchases per customer per month | 4 |
+| Expected monthly boxes | 200 |
+| Expected monthly revenue | ₹99,800 |
+| Expected monthly contribution | ₹29,800 |
+| Expected monthly operating surplus | ₹19,800 |
+| Break-even volume | Approximately 68 boxes |
+| Break-even customers | Approximately 17 |
+
+These are business-plan estimates, not actual sales or verified financial results.
+
+Calculate financial metrics dynamically from configurable assumptions and actual recorded transactions wherever applicable.
+
+Provide:
+- Revenue reports.
+- Order reports.
+- Monthly sales.
+- Product-wise sales.
+- Expense tracking.
+- Estimated contribution.
+- Estimated operating surplus.
+- Break-even calculator.
+- Customer growth overview.
+
+Clearly distinguish actual sales from forecasts and assumptions.
+
+Allow the owner to enter and edit expenses.
+
+Never display internal costs, supplier costs or profit calculations on public customer-facing pages.
+
+---
+
+# PART 10: DATABASE DESIGN AND DATA PERSISTENCE
+
+Use Firebase Cloud Firestore as the primary persistent database.
+
+Create a well-organised database structure with suitable collections, including:
+
+- users
+- products
+- categories
+- orders
+- subscriptions
+- subscriptionPlans
+- deliveryAddresses
+- deliveryRecords
+- contactMessages
+- businessSettings
+- expenses
+- auditLogs
+
+Use appropriate document IDs, timestamps, ownership fields and relationships.
+
+## Data Persistence Requirements
+
+This is mandatory:
+
+- Customer information must remain saved after logout.
+- Order information must remain saved after logout.
+- Subscription information must remain saved.
+- Product changes made by the admin must remain saved.
+- Business settings must remain saved.
+- Data must remain available after closing and reopening the website.
+- Data must not depend only on browser memory or local storage.
+
+Use Firestore as the real database, not hardcoded JavaScript arrays.
+
+Create suitable loading states, error states and empty states.
+
+Use pagination for large lists.
+
+## Data Export
+
+Provide the owner with the ability to:
+
+- Export customer data to CSV.
+- Export order data to CSV.
+- Export product data to CSV.
+- Export subscription data to CSV.
+- Export financial reports to CSV.
+
+Exports must be generated from actual database records and protected by admin authorization.
+
+Also provide instructions for backing up the Firestore database. Explain that CSV exports are not a complete database backup.
+
+---
+
+# PART 11: SECURITY AND FIREBASE RULES
+
+Security is mandatory.
+
+Implement:
+
+- Firebase Authentication.
+- Server-side authorization.
+- Firebase Admin SDK for privileged operations.
+- Secure environment variables and secrets.
+- Firestore security rules with default-deny access.
+- Customer-specific data access.
+- Admin-only access to management and financial data.
+- Server-side price calculations.
+- Input validation and sanitisation.
+- Protection against unauthorized role changes.
+- Safe error handling.
+- Protection against duplicate orders.
+- Basic rate limiting on sensitive endpoints where supported.
+
+Customers must not be able to read or modify other customers' private information.
+
+Customers must not be able to change their own role to ADMIN.
+
+Do not expose Firebase service-account private keys, admin secrets, API secrets or passwords in client-side code or public repositories.
+
+Review and test Firestore security rules before deployment. Do not assume AI-generated rules are automatically secure.
+
+---
+
+# PART 12: REAL PUBLIC WEBSITE DEPLOYMENT
+
+This is extremely important for my academic demonstration.
+
+I need a real website link that my professor can click and open.
+
+The final result must not be limited to a local preview.
+
+## Deployment Requirements
+
+1. Prepare the complete application for production.
+2. Connect Firebase Authentication and Firestore.
+3. Configure the required environment variables and secrets securely.
+4. Deploy the full-stack application using Google AI Studio's supported deployment workflow, preferably Google Cloud Run.
+5. Generate a public HTTPS URL.
+6. Ensure the URL opens from another device or browser.
+7. Ensure the deployed frontend communicates with the deployed backend.
+8. Ensure Firebase Authentication works on the deployed domain.
+9. Add the deployed domain to Firebase Authentication's authorized domains.
+10. Test customer registration and login on the deployed URL.
+11. Test owner login and admin access on the deployed URL.
+12. Test database operations on the deployed URL.
+13. Test that customer and order records persist after logout and login.
+14. Test the website on mobile and desktop.
+
+Do not give me a preview URL as the final production link.
+
+If the platform requires me to click Publish, configure billing, approve permissions, select a Google Cloud project or complete any other manual action, guide me through the exact steps.
+
+Do not claim deployment is complete until the actual deployment has succeeded.
+
+---
+
+# PART 13: TESTING AND QUALITY ASSURANCE
+
+Before declaring the project complete, run a proper testing checklist.
+
+Test the following:
+
+### Website
+- Homepage loads.
+- Navigation works.
+- All pages open.
+- Buttons work.
+- Product catalogue loads.
+- Images display correctly.
+- Responsive layout works.
+
+### Authentication
+- Customer can register.
+- Customer can log in.
+- Customer can log out.
+- Customer can reset password.
+- Owner can activate their account.
+- Owner can log in.
+- Admin dashboard is protected.
+- Customer cannot access admin functions.
+
+### Database
+- Customer data saves correctly.
+- Orders save correctly.
+- Products save correctly.
+- Admin changes persist.
+- Subscription records save.
+- Data remains after logout and login.
+
+### Shopping
+- Add to cart works.
+- Quantity changes work.
+- Checkout validates information.
+- Server recalculates prices.
+- Order ID is generated.
+- Order appears in customer dashboard.
+- Order appears in admin dashboard.
+
+### Admin
+- Product management works.
+- Customer management works.
+- Order management works.
+- Subscription management works.
+- Financial calculations work.
+- CSV exports work.
+
+Fix all errors found during testing.
+
+Do not use fake success messages to hide failed operations.
+
+---
+
+# PART 14: FINAL HANDOVER AND OWNER INSTRUCTIONS
+
+When development is complete, provide a clear final handover.
+
+Include:
+
+## A. Website Link
+Provide the actual public HTTPS URL of the deployed application.
+
+The URL must be clickable and must open the deployed website.
+
+## B. Owner Login Credentials
+
+Use this owner email:
+
+**nisha.0251mba343@dgu.ac.in**
+
+Explain how I can securely set my own password and activate the owner account.
+
+Do not invent or display a password that has not actually been set.
+
+Clearly tell me:
+- Owner login URL or login page.
+- Owner email.
+- How to set the password.
+- How to activate the ADMIN role.
+- How to log in to the Admin Dashboard.
+
+## C. Customer Login
+
+Explain how a new customer can register and log in.
+
+## D. Firebase Connection
+
+Confirm:
+- Whether Firebase is connected.
+- Whether Authentication is enabled.
+- Whether Email/Password sign-in is enabled.
+- Whether Firestore is connected.
+- Whether security rules have been deployed and tested.
+
+## E. Deployment
+
+Confirm:
+- Whether the application has been deployed.
+- The actual deployed URL.
+- Whether the backend is working.
+- Whether the public website is accessible.
+
+## F. Testing Report
+
+Provide a checklist of successfully tested features and clearly identify anything that remains untested or requires my action.
+
+## G. Project Documentation
+
+Create a README containing:
+- Project overview.
+- Technology stack.
+- Setup instructions.
+- Firebase configuration.
+- Owner account activation.
+- Environment variables.
+- Local development instructions.
+- Deployment instructions.
+- Database structure.
+- Security information.
+- Backup and export instructions.
+
+---
+
+# PART 15: IMPORTANT DEVELOPMENT INSTRUCTIONS
+
+Follow these rules throughout development:
+
+1. Build the complete application, not just the homepage.
+2. Do not stop after generating the UI.
+3. Do not use fake login systems.
+4. Do not use mock data as a substitute for the real database.
+5. Do not hardcode admin passwords.
+6. Do not expose secrets in frontend code.
+7. Do not claim that features work unless they have been tested.
+8. Do not invent business contact details, certifications, testimonials, suppliers or delivery zones.
+9. Keep all important prices and business settings editable by the admin.
+10. Make the application easy for a non-technical owner to operate.
+11. If an integration fails, diagnose and fix it instead of silently replacing it with a dummy feature.
+12. If you need my permission or manual action, tell me exactly what to do.
+13. Preserve all completed work when making changes.
+14. Prioritise functionality, security, reliability and data persistence over unnecessary visual effects.
+15. Do not finish by merely telling me what code I should write. Implement the application in the available project environment.
+
+## FINAL SUCCESS CRITERIA
+
+The project will only be considered complete when:
+
+- Organic Veg Box has a professional working website.
+- Customers can register and log in.
+- The owner can securely activate and use the ADMIN account.
+- The Admin Dashboard works.
+- Customer and business data are saved in Firebase.
+- Products, orders and subscriptions can be managed.
+- The website is deployed and accessible through a real public HTTPS link.
+- The deployed website can be opened and demonstrated to my professor.
+- All completed features have been tested and remaining limitations are clearly disclosed.
+
+**Start building the complete Organic Veg Box application now. First establish the project architecture and Firebase connection, then implement the frontend, backend, authentication, database, admin dashboard, customer features, testing and deployment. Do not stop at a design preview.**

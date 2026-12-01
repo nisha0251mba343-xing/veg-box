@@ -1,0 +1,493 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwnerEmail() {
+      return isVerified() && request.auth.token.email == 'nisha.0251mba343@dgu.ac.in';
+    }
+
+    function isAdmin() {
+      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'phone', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && data.role in ['customer', 'admin']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'activatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'activatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email == 'nisha.0251mba343@dgu.ac.in' && data.email.size() <= 160
+        && data.activatedAt == request.time;
+    }
+
+    function isValidAdminBootstrap(data) {
+      return data.keys().hasAll(['locked', 'ownerUid', 'ownerEmail', 'activatedAt'])
+        && data.keys().hasOnly(['locked', 'ownerUid', 'ownerEmail', 'activatedAt'])
+        && data.locked == true
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.ownerEmail is string && data.ownerEmail == 'nisha.0251mba343@dgu.ac.in' && data.ownerEmail.size() <= 160
+        && data.activatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'isActive', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$')
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'description', 'categoryId', 'categoryName', 'price', 'unit', 'isAvailable', 'isSeasonal', 'isWeeklyBox', 'isDemoSample', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'description', 'categoryId', 'categoryName', 'price', 'unit', 'imageUrl', 'isAvailable', 'isSeasonal', 'seasonalNote', 'sourcingInfo', 'isWeeklyBox', 'boxContents', 'isDemoSample', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500
+        && data.categoryId is string && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80
+        && data.price is number && data.price >= 0 && data.price <= 100000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 60
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && data.isAvailable is bool
+        && data.isSeasonal is bool
+        && (!('seasonalNote' in data) || (data.seasonalNote is string && data.seasonalNote.size() <= 200))
+        && (!('sourcingInfo' in data) || (data.sourcingInfo is string && data.sourcingInfo.size() <= 500))
+        && data.isWeeklyBox is bool
+        && (!('boxContents' in data) || (data.boxContents is string && data.boxContents.size() <= 1500))
+        && data.isDemoSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryAddress(data) {
+      return data.keys().hasAll(['userId', 'label', 'recipientName', 'phone', 'street', 'city', 'state', 'pinCode', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'label', 'recipientName', 'phone', 'street', 'city', 'state', 'pinCode', 'instructions', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 120
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24
+        && data.street is string && data.street.size() >= 3 && data.street.size() <= 300
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
+        && data.pinCode is string && data.pinCode.size() >= 6 && data.pinCode.size() <= 10
+        && (!('instructions' in data) || (data.instructions is string && data.instructions.size() <= 300))
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAddressMap(addr) {
+      return addr is map
+        && addr.keys().hasAll(['recipientName', 'phone', 'street', 'city', 'state', 'pinCode'])
+        && addr.keys().hasOnly(['recipientName', 'phone', 'street', 'city', 'state', 'pinCode'])
+        && addr.recipientName is string && addr.recipientName.size() >= 1 && addr.recipientName.size() <= 120
+        && addr.phone is string && addr.phone.size() >= 7 && addr.phone.size() <= 24
+        && addr.street is string && addr.street.size() >= 3 && addr.street.size() <= 300
+        && addr.city is string && addr.city.size() >= 2 && addr.city.size() <= 80
+        && addr.state is string && addr.state.size() >= 2 && addr.state.size() <= 80
+        && addr.pinCode is string && addr.pinCode.size() >= 6 && addr.pinCode.size() <= 10;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['orderCode', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'deliveryAddress', 'items', 'subtotal', 'deliveryFee', 'totalAmount', 'paymentMethod', 'paymentStatus', 'status', 'idempotencyKey', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orderCode', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'deliveryAddress', 'deliveryInstructions', 'preferredDeliveryDate', 'items', 'subtotal', 'deliveryFee', 'totalAmount', 'paymentMethod', 'paymentStatus', 'status', 'idempotencyKey', 'createdAt', 'updatedAt'])
+        && data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 40
+        && data.userId is string && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 24
+        && isValidAddressMap(data.deliveryAddress)
+        && (!('deliveryInstructions' in data) || (data.deliveryInstructions is string && data.deliveryInstructions.size() <= 300))
+        && (!('preferredDeliveryDate' in data) || (data.preferredDeliveryDate is string && data.preferredDeliveryDate.size() <= 32))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 505000
+        && data.paymentMethod in ['COD', 'MANUAL_UPI']
+        && data.paymentStatus in ['Pending', 'Paid', 'Refunded']
+        && data.status in ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled']
+        && data.idempotencyKey is string && data.idempotencyKey.size() >= 8 && data.idempotencyKey.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionPlan(data) {
+      return data.keys().hasAll(['name', 'cadence', 'price', 'priceConfigured', 'description', 'deliveryFrequency', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'cadence', 'price', 'priceConfigured', 'description', 'deliveryFrequency', 'terms', 'isActive', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.cadence in ['weekly', 'monthly']
+        && data.price is number && data.price >= 0 && data.price <= 100000
+        && data.priceConfigured is bool
+        && data.description is string && data.description.size() <= 1000
+        && data.deliveryFrequency is string && data.deliveryFrequency.size() >= 1 && data.deliveryFrequency.size() <= 120
+        && (!('terms' in data) || (data.terms is string && data.terms.size() <= 1500))
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscription(data) {
+      return data.keys().hasAll(['userId', 'customerName', 'customerEmail', 'customerPhone', 'planId', 'planName', 'cadence', 'price', 'deliveryFrequency', 'deliveryAddress', 'status', 'startDate', 'nextDeliveryDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'customerName', 'customerEmail', 'customerPhone', 'planId', 'planName', 'cadence', 'price', 'deliveryFrequency', 'deliveryAddress', 'status', 'startDate', 'nextDeliveryDate', 'requestNote', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 24
+        && data.planId is string && isValidId(data.planId)
+        && data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 120
+        && data.cadence in ['weekly', 'monthly']
+        && data.price is number && data.price >= 0 && data.price <= 100000
+        && data.deliveryFrequency is string && data.deliveryFrequency.size() >= 1 && data.deliveryFrequency.size() <= 120
+        && isValidAddressMap(data.deliveryAddress)
+        && data.status in ['Active', 'Paused', 'Pause Requested', 'Cancellation Requested', 'Cancelled']
+        && data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 32
+        && data.nextDeliveryDate is string && data.nextDeliveryDate.size() >= 4 && data.nextDeliveryDate.size() <= 32
+        && (!('requestNote' in data) || (data.requestNote is string && data.requestNote.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryRecord(data) {
+      return data.keys().hasAll(['userId', 'status', 'scheduledDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'orderId', 'subscriptionId', 'status', 'scheduledDate', 'notes', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId)
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128))
+        && (!('subscriptionId' in data) || (data.subscriptionId is string && data.subscriptionId.size() <= 128))
+        && data.status in ['Scheduled', 'Out for Delivery', 'Delivered', 'Skipped']
+        && data.scheduledDate is string && data.scheduledDate.size() >= 4 && data.scheduledDate.size() <= 32
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'message', 'status', 'adminNotes', 'userId', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 2000
+        && data.status in ['Open', 'Resolved']
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500))
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicSettings(data) {
+      return data.keys().hasAll(['businessName', 'location', 'deliveryFee', 'minOrderAmount', 'weeklyBoxPrice', 'monthlyPlanConfigured', 'updatedAt'])
+        && data.keys().hasOnly(['businessName', 'location', 'contactEmail', 'contactPhone', 'contactAddress', 'deliveryAreas', 'deliveryFee', 'minOrderAmount', 'freeDeliveryThreshold', 'weeklyBoxPrice', 'monthlyPlanPrice', 'monthlyPlanConfigured', 'monthlyPlanTerms', 'heroHeadline', 'heroSubheadline', 'sourcingStatement', 'certificationsNote', 'operatingHours', 'socialLinks', 'testimonials', 'faqs', 'updatedAt'])
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 160
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 160))
+        && (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40))
+        && (!('contactAddress' in data) || (data.contactAddress is string && data.contactAddress.size() <= 300))
+        && (!('deliveryAreas' in data) || (data.deliveryAreas is string && data.deliveryAreas.size() <= 500))
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000
+        && data.minOrderAmount is number && data.minOrderAmount >= 0 && data.minOrderAmount <= 50000
+        && (!('freeDeliveryThreshold' in data) || (data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 50000))
+        && data.weeklyBoxPrice is number && data.weeklyBoxPrice >= 0 && data.weeklyBoxPrice <= 50000
+        && (!('monthlyPlanPrice' in data) || (data.monthlyPlanPrice is number && data.monthlyPlanPrice >= 0 && data.monthlyPlanPrice <= 100000))
+        && data.monthlyPlanConfigured is bool
+        && (!('monthlyPlanTerms' in data) || (data.monthlyPlanTerms is string && data.monthlyPlanTerms.size() <= 1000))
+        && (!('heroHeadline' in data) || (data.heroHeadline is string && data.heroHeadline.size() <= 200))
+        && (!('heroSubheadline' in data) || (data.heroSubheadline is string && data.heroSubheadline.size() <= 500))
+        && (!('sourcingStatement' in data) || (data.sourcingStatement is string && data.sourcingStatement.size() <= 1000))
+        && (!('certificationsNote' in data) || (data.certificationsNote is string && data.certificationsNote.size() <= 1000))
+        && (!('operatingHours' in data) || (data.operatingHours is string && data.operatingHours.size() <= 200))
+        && (!('socialLinks' in data) || data.socialLinks is map)
+        && (!('testimonials' in data) || (data.testimonials is list && data.testimonials.size() <= 12))
+        && (!('faqs' in data) || (data.faqs is list && data.faqs.size() <= 20))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinancialSettings(data) {
+      return data.keys().hasAll(['weeklyBoxSellingPrice', 'variableCostPerBox', 'monthlyFixedOperatingCost', 'expectedMonthlyCustomers', 'purchasesPerCustomerPerMonth', 'updatedAt'])
+        && data.keys().hasOnly(['weeklyBoxSellingPrice', 'variableCostPerBox', 'monthlyFixedOperatingCost', 'expectedMonthlyCustomers', 'purchasesPerCustomerPerMonth', 'updatedAt'])
+        && data.weeklyBoxSellingPrice is number && data.weeklyBoxSellingPrice >= 0 && data.weeklyBoxSellingPrice <= 100000
+        && data.variableCostPerBox is number && data.variableCostPerBox >= 0 && data.variableCostPerBox <= 100000
+        && data.monthlyFixedOperatingCost is number && data.monthlyFixedOperatingCost >= 0 && data.monthlyFixedOperatingCost <= 10000000
+        && data.expectedMonthlyCustomers is number && data.expectedMonthlyCustomers >= 0 && data.expectedMonthlyCustomers <= 1000000
+        && data.purchasesPerCustomerPerMonth is number && data.purchasesPerCustomerPerMonth >= 0 && data.purchasesPerCustomerPerMonth <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'category', 'amount', 'expenseDate', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'amount', 'expenseDate', 'notes', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000
+        && data.expenseDate is string && data.expenseDate.size() >= 4 && data.expenseDate.size() <= 32
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'details', 'createdAt'])
+        && data.actorUid is string && isValidId(data.actorUid)
+        && data.actorEmail is string && data.actorEmail.size() <= 160
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+        && data.targetCollection is string && data.targetCollection.size() >= 1 && data.targetCollection.size() <= 80
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && (!('details' in data) || (data.details is string && data.details.size() <= 500))
+        && data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(userId) && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && (incoming().role == 'customer' || isAdmin())
+        && incoming().isActive == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(userId) && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'role', 'name', 'phone', 'updatedAt']))
+          || (isOwner(userId) && existing().isActive == true
+              && (incoming().role == existing().role || isAdmin())
+              && incoming().isActive == existing().isActive
+              && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'role', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedOwnerEmail() && isValidId(userId) && isOwner(userId)
+        && isValidAdminRecord(incoming(), userId)
+        && !exists(/databases/$(database)/documents/adminBootstrap/state)
+        && existsAfter(/databases/$(database)/documents/adminBootstrap/state);
+      allow update, delete: if false;
+    }
+
+    match /adminBootstrap/{docId} {
+      allow get: if docId == 'state' && (isVerifiedOwnerEmail() || isAdmin());
+      allow list: if false;
+      allow create: if docId == 'state' && isVerifiedOwnerEmail()
+        && isValidAdminBootstrap(incoming())
+        && !exists(/databases/$(database)/documents/adminBootstrap/state)
+        && existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if resource.data.name is string;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'sortOrder', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.name is string;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'categoryId', 'categoryName', 'price', 'unit', 'imageUrl', 'isAvailable', 'isSeasonal', 'seasonalNote', 'sourcingInfo', 'isWeeklyBox', 'boxContents', 'isDemoSample', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /deliveryAddresses/{addressId} {
+      allow get: if isValidId(addressId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(addressId) && isValidDeliveryAddress(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(addressId) && isValidDeliveryAddress(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'recipientName', 'phone', 'street', 'city', 'state', 'pinCode', 'instructions', 'isDefault', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(addressId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerified() && isValidId(orderId) && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().paymentStatus == 'Pending'
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true;
+      allow update: if isVerified() && isValidId(orderId) && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().orderCode == existing().orderCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'preferredDeliveryDate', 'updatedAt']))
+          || (existing().userId == request.auth.uid
+              && existing().status == 'Pending'
+              && incoming().status == 'Cancelled'
+              && incoming().subtotal == existing().subtotal
+              && incoming().deliveryFee == existing().deliveryFee
+              && incoming().totalAmount == existing().totalAmount
+              && incoming().paymentStatus == existing().paymentStatus
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /subscriptionPlans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if resource.data.name is string;
+      allow create: if isAdmin() && isValidId(planId) && isValidSubscriptionPlan(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(planId) && isValidSubscriptionPlan(incoming())
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'cadence', 'price', 'priceConfigured', 'description', 'deliveryFrequency', 'terms', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(planId);
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow get: if isValidId(subscriptionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerified() && isValidId(subscriptionId) && isValidSubscription(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Active'
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/subscriptionPlans/$(incoming().planId))
+        && get(/databases/$(database)/documents/subscriptionPlans/$(incoming().planId)).data.isActive == true
+        && get(/databases/$(database)/documents/subscriptionPlans/$(incoming().planId)).data.priceConfigured == true
+        && incoming().price == get(/databases/$(database)/documents/subscriptionPlans/$(incoming().planId)).data.price;
+      allow update: if isVerified() && isValidId(subscriptionId) && isValidSubscription(incoming())
+        && incoming().userId == existing().userId
+        && incoming().planId == existing().planId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'nextDeliveryDate', 'price', 'deliveryFrequency', 'requestNote', 'updatedAt']))
+          || (existing().userId == request.auth.uid
+              && existing().status != 'Cancelled'
+              && incoming().status in ['Pause Requested', 'Cancellation Requested']
+              && incoming().price == existing().price
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'requestNote', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /deliveryRecords/{recordId} {
+      allow get: if isValidId(recordId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() && isValidId(recordId) && isValidDeliveryRecord(incoming())
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(recordId) && isValidDeliveryRecord(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduledDate', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming())
+        && incoming().status == 'Open'
+        && !('adminNotes' in incoming())
+        && (!('userId' in incoming()) || (isSignedIn() && incoming().userId == request.auth.uid))
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(messageId) && isValidContactMessage(incoming())
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /businessSettings/{settingId} {
+      allow get: if (settingId == 'public') || (settingId == 'financial' && isAdmin());
+      allow list: if false;
+      allow create: if isAdmin() && (
+        (settingId == 'public' && isValidPublicSettings(incoming()) && incoming().updatedAt == request.time)
+        || (settingId == 'financial' && isValidFinancialSettings(incoming()) && incoming().updatedAt == request.time)
+      );
+      allow update: if isAdmin() && (
+        (settingId == 'public' && isValidPublicSettings(incoming()) && incoming().updatedAt == request.time)
+        || (settingId == 'financial' && isValidFinancialSettings(incoming()) && incoming().updatedAt == request.time)
+      );
+      allow delete: if false;
+    }
+
+    match /expenses/{expenseId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(expenseId) && isValidExpense(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(expenseId) && isValidExpense(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amount', 'expenseDate', 'notes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(expenseId);
+    }
+
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered customer or admin profile (no passwords stored)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Verified owner administrator entry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "activatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "activatedAt"]
+    },
+    "AdminBootstrap": {
+      "title": "AdminBootstrap",
+      "description": "One-time owner bootstrap lock document",
+      "type": "object",
+      "properties": {
+        "locked": { "type": "boolean" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "activatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["locked", "ownerUid", "ownerEmail", "activatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product catalogue category",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "sortOrder", "isActive", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Vegetable or box item in the store catalogue",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "price": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isAvailable": { "type": "boolean" },
+        "isSeasonal": { "type": "boolean" },
+        "seasonalNote": { "type": "string", "maxLength": 200 },
+        "sourcingInfo": { "type": "string", "maxLength": 500 },
+        "isWeeklyBox": { "type": "boolean" },
+        "boxContents": { "type": "string", "maxLength": 1500 },
+        "isDemoSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "categoryId", "categoryName", "price", "unit", "isAvailable", "isSeasonal", "isWeeklyBox", "isDemoSample", "createdAt", "updatedAt"]
+    },
+    "DeliveryAddress": {
+      "title": "DeliveryAddress",
+      "description": "Saved customer delivery address",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "street": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pinCode": { "type": "string", "minLength": 6, "maxLength": 10 },
+        "instructions": { "type": "string", "maxLength": 300 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "recipientName", "phone", "street", "city", "state", "pinCode", "isDefault", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with server-verified pricing",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "deliveryAddress": { "type": "object" },
+        "deliveryInstructions": { "type": "string", "maxLength": 300 },
+        "preferredDeliveryDate": { "type": "string", "maxLength": 32 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["COD", "MANUAL_UPI"] },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "Refunded"] },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Preparing", "Out for Delivery", "Delivered", "Cancelled"] },
+        "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "userId", "customerName", "customerEmail", "customerPhone", "deliveryAddress", "items", "subtotal", "deliveryFee", "totalAmount", "paymentMethod", "paymentStatus", "status", "idempotencyKey", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Admin-configured weekly or monthly subscription plan",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "cadence": { "type": "string", "enum": ["weekly", "monthly"] },
+        "price": { "type": "number" },
+        "priceConfigured": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "deliveryFrequency": { "type": "string", "maxLength": 120 },
+        "terms": { "type": "string", "maxLength": 1500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "cadence", "price", "priceConfigured", "description", "deliveryFrequency", "isActive", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Customer vegetable box subscription",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "planId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "cadence": { "type": "string", "enum": ["weekly", "monthly"] },
+        "price": { "type": "number" },
+        "deliveryFrequency": { "type": "string", "maxLength": 120 },
+        "deliveryAddress": { "type": "object" },
+        "status": { "type": "string", "enum": ["Active", "Paused", "Pause Requested", "Cancellation Requested", "Cancelled"] },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "nextDeliveryDate": { "type": "string", "maxLength": 32 },
+        "requestNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "customerEmail", "customerPhone", "planId", "planName", "cadence", "price", "deliveryFrequency", "deliveryAddress", "status", "startDate", "nextDeliveryDate", "createdAt", "updatedAt"]
+    },
+    "DeliveryRecord": {
+      "title": "DeliveryRecord",
+      "description": "Delivery fulfillment log linked to an order or subscription",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "subscriptionId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["Scheduled", "Out for Delivery", "Delivered", "Skipped"] },
+        "scheduledDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "status", "scheduledDate", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Customer inquiry submitted from the Contact page",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Open", "Resolved"] },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "message", "status", "createdAt", "updatedAt"]
+    },
+    "PublicBusinessSettings": {
+      "title": "PublicBusinessSettings",
+      "description": "Publicly readable business settings editable by admin",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "contactAddress": { "type": "string", "maxLength": 300 },
+        "deliveryAreas": { "type": "string", "maxLength": 500 },
+        "deliveryFee": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "weeklyBoxPrice": { "type": "number" },
+        "monthlyPlanPrice": { "type": "number" },
+        "monthlyPlanConfigured": { "type": "boolean" },
+        "monthlyPlanTerms": { "type": "string", "maxLength": 1000 },
+        "heroHeadline": { "type": "string", "maxLength": 200 },
+        "heroSubheadline": { "type": "string", "maxLength": 500 },
+        "sourcingStatement": { "type": "string", "maxLength": 1000 },
+        "certificationsNote": { "type": "string", "maxLength": 1000 },
+        "operatingHours": { "type": "string", "maxLength": 200 },
+        "socialLinks": { "type": "object" },
+        "testimonials": { "type": "array" },
+        "faqs": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "location", "deliveryFee", "minOrderAmount", "weeklyBoxPrice", "monthlyPlanConfigured", "updatedAt"]
+    },
+    "FinancialSettings": {
+      "title": "FinancialSettings",
+      "description": "Admin-only unit economics assumptions",
+      "type": "object",
+      "properties": {
+        "weeklyBoxSellingPrice": { "type": "number" },
+        "variableCostPerBox": { "type": "number" },
+        "monthlyFixedOperatingCost": { "type": "number" },
+        "expectedMonthlyCustomers": { "type": "number" },
+        "purchasesPerCustomerPerMonth": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weeklyBoxSellingPrice", "variableCostPerBox", "monthlyFixedOperatingCost", "expectedMonthlyCustomers", "purchasesPerCustomerPerMonth", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Admin-only operating expense entry",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "expenseDate", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Admin action audit trail",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetCollection": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetCollection", "targetId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Customer and admin profile documents"
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Verified owner administrator registry"
+    },
+    "/adminBootstrap/{docId}": {
+      "schema": { "$ref": "#/entities/AdminBootstrap" },
+      "description": "One-time owner bootstrap lock state"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product categories"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Vegetable catalogue products and boxes"
+    },
+    "/deliveryAddresses/{addressId}": {
+      "schema": { "$ref": "#/entities/DeliveryAddress" },
+      "description": "Saved customer delivery addresses"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders"
+    },
+    "/subscriptionPlans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "Weekly and monthly subscription plans"
+    },
+    "/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Customer subscriptions"
+    },
+    "/deliveryRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/DeliveryRecord" },
+      "description": "Fulfillment and delivery schedule records"
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Public contact form inquiries"
+    },
+    "/businessSettings/public": {
+      "schema": { "$ref": "#/entities/PublicBusinessSettings" },
+      "description": "Publicly readable store settings"
+    },
+    "/businessSettings/financial": {
+      "schema": { "$ref": "#/entities/FinancialSettings" },
+      "description": "Admin-only unit economics assumptions"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Admin-only business expenses"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Admin-only audit logs"
+    }
+  }
+}

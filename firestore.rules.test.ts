@@ -1,0 +1,101 @@
+/**
+ * Security Rules Verification Suite (Dirty Dozen Payloads)
+ * Intended for validation against Firebase Rules Emulator (`@firebase/rules-unit-testing`)
+ */
+
+export const DIRTY_DOZEN_TEST_CASES = [
+  {
+    name: '01. Customer cannot self-assign admin role on create',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'create',
+    path: 'users/cust_1',
+    payload: { uid: 'cust_1', name: 'Cust', email: 'cust1@example.com', role: 'admin', isActive: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '02. Customer cannot elevate role or reactivate self on update',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'update',
+    path: 'users/cust_1',
+    payload: { role: 'admin', isActive: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '03. Unverified email matching owner cannot bootstrap admin',
+    actor: { uid: 'spoof_1', email: 'nisha.0251mba343@dgu.ac.in', email_verified: false },
+    op: 'create',
+    path: 'admins/spoof_1',
+    payload: { uid: 'spoof_1', email: 'nisha.0251mba343@dgu.ac.in' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '04. Non-owner cannot overwrite adminBootstrap/state',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'create',
+    path: 'adminBootstrap/state',
+    payload: { locked: true, ownerUid: 'cust_1', ownerEmail: 'cust1@example.com' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '05. Customer A cannot read Customer B order',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'get',
+    path: 'orders/order_of_cust_2',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '06. Shadow ghost field on order create is rejected',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'create',
+    path: 'orders/ord_shadow',
+    payload: { userId: 'cust_1', ghostAdminOverride: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '07. Customer cannot tamper with order totalAmount or status',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'update',
+    path: 'orders/order_of_cust_1',
+    payload: { totalAmount: 1, status: 'Delivered' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '08. Customer cannot modify products',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'update',
+    path: 'products/weekly-veg-box',
+    payload: { price: 1 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '09. Customer cannot read businessSettings/financial or expenses',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'get',
+    path: 'businessSettings/financial',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '10. Invalid long document ID rejected by isValidId',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'create',
+    path: `deliveryAddresses/${'a'.repeat(200)}`,
+    payload: { userId: 'cust_1' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '11. Public contact message cannot be created with Resolved status',
+    actor: null,
+    op: 'create',
+    path: 'contactMessages/msg_1',
+    payload: { name: 'Visitor', email: 'v@example.com', message: 'Hello there!', status: 'Resolved' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '12. Client-forged timestamp not equal to request.time is rejected',
+    actor: { uid: 'cust_1', email: 'cust1@example.com', email_verified: true },
+    op: 'create',
+    path: 'deliveryAddresses/addr_1',
+    payload: { userId: 'cust_1', createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+];

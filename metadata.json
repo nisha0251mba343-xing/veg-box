@@ -1,0 +1,6 @@
+{
+  "name": "Organic Veg Box",
+  "description": "Fresh, seasonal, and transparently sourced vegetables delivered to your doorstep in Dehradun, Uttarakhand.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
