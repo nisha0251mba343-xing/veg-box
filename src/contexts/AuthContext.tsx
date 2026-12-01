@@ -32,7 +32,7 @@ interface AuthContextValue {
   isOwnerEmail: boolean;
   registerCustomer: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: () => Promise<{ user: User; isAdmin: boolean; isOwnerEmail: boolean }>;
   logout: () => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   sendResetPassword: (email: string) => Promise<void>;
@@ -63,11 +63,25 @@ export function formatAuthError(err: unknown): string {
   if (msg.includes('auth/weak-password')) {
     return 'Password should be at least 6 characters long.';
   }
+  if (msg.includes('auth/account-exists-with-different-credential')) {
+    return 'An account already exists with this email using a different sign-in method. Please sign in with your original method.';
+  }
+  if (msg.includes('auth/network-request-failed')) {
+    return 'Network error while connecting to Google/Firebase. Please check your internet connection and try again.';
+  }
+  if (msg.includes('auth/popup-blocked')) {
+    return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
+  }
+  if (msg.includes('auth/cancelled-popup-request')) {
+    return 'A Google sign-in window is already open. Please complete or close it and try again.';
+  }
   if (msg.includes('auth/popup-closed-by-user')) {
-    return 'Sign-in popup was closed before completing.';
+    return 'Google sign-in was closed before completing.';
   }
   return msg.replace(/^Firebase:\s*/i, '');
 }
+
+const inFlightProfileSync = new Map<string, Promise<UserProfile>>();
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -77,30 +91,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [, setSessionVersion] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const ensureUserProfile = useCallback(async (user: User, fallbackName?: string, fallbackPhone?: string) => {
-    const userRef = doc(db, 'users', user.uid);
-    try {
-      const snap = await getDoc(userRef);
-      if (snap.exists()) {
-        return snap.data() as UserProfile;
+  const ensureUserProfile = useCallback(
+    async (user: User, fallbackName?: string, fallbackPhone?: string): Promise<UserProfile> => {
+      const existingPromise = inFlightProfileSync.get(user.uid);
+      if (existingPromise) {
+        return existingPromise;
       }
-      const newProfile: Record<string, unknown> = {
-        uid: user.uid,
-        name: fallbackName || user.displayName || user.email?.split('@')[0] || 'Customer',
-        email: user.email || '',
-        phone: fallbackPhone || '',
-        role: 'customer',
-        isActive: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      };
-      await setDoc(userRef, newProfile);
-      const created = await getDoc(userRef);
-      return created.exists() ? (created.data() as UserProfile) : (newProfile as unknown as UserProfile);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
-    }
-  }, []);
+
+      const task = (async (): Promise<UserProfile> => {
+        const userRef = doc(db, 'users', user.uid);
+        try {
+          const snap = await getDoc(userRef);
+          if (snap.exists()) {
+            return snap.data() as UserProfile;
+          }
+          const rawName = (
+            fallbackName ||
+            user.displayName ||
+            user.email?.split('@')[0] ||
+            'Customer'
+          ).trim();
+          const safeName = (rawName || 'Customer').slice(0, 120);
+          const safeEmail = (user.email || '').trim().slice(0, 160);
+          const safePhone = (fallbackPhone || user.phoneNumber || '').trim().slice(0, 24);
+
+          const newProfile: Record<string, unknown> = {
+            uid: user.uid,
+            name: safeName,
+            email: safeEmail,
+            phone: safePhone,
+            role: 'customer',
+            isActive: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          await setDoc(userRef, newProfile);
+          const created = await getDoc(userRef);
+          return created.exists()
+            ? (created.data() as UserProfile)
+            : (newProfile as unknown as UserProfile);
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+        } finally {
+          inFlightProfileSync.delete(user.uid);
+        }
+      })();
+
+      inFlightProfileSync.set(user.uid, task);
+      return task;
+    },
+    []
+  );
 
   const verifyWithServer = useCallback(async (user: User): Promise<ServerSessionInfo | null> => {
     try {
@@ -182,7 +223,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cred = await signInWithPopup(auth, googleProvider);
     const prof = await ensureUserProfile(cred.user);
     setProfile(prof);
-    await verifyWithServer(cred.user);
+    const serverSession = await verifyWithServer(cred.user);
+    let hasAdminRecord = Boolean(serverSession?.isAdmin);
+    if (!hasAdminRecord && cred.user.emailVerified) {
+      try {
+        const adminSnap = await getDoc(doc(db, 'admins', cred.user.uid));
+        hasAdminRecord = adminSnap.exists();
+        setAdminDocExists(hasAdminRecord);
+      } catch {
+        // Ignore read error for non-admin users
+      }
+    }
+    return {
+      user: cred.user,
+      isAdmin: Boolean(cred.user.emailVerified && hasAdminRecord),
+      isOwnerEmail: cred.user.email === OWNER_EMAIL,
+    };
   };
 
   const logout = async () => {

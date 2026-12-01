@@ -1,32 +1,74 @@
 import React, { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import { OWNER_EMAIL } from '../types';
 
 export function LoginPage({ navigate }: { navigate: (path: string) => void }) {
-  const { loginWithEmail, loginWithGoogle, sendResetPassword, firebaseUser, isAdmin } = useAuth();
+  const {
+    loginWithEmail,
+    loginWithGoogle,
+    sendResetPassword,
+    logout,
+    firebaseUser,
+    isAdmin,
+    isOwnerEmail,
+  } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [resetMode, setResetMode] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
   if (firebaseUser) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-5">
         <h1 className="font-display text-2xl font-semibold text-[#111C16]">
           You are signed in
         </h1>
         <p className="text-sm text-[#4F6056]">Signed in as {firebaseUser.email}</p>
-        <div className="flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate(isAdmin ? '/admin' : '/dashboard')}
-            className="px-5 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
-          >
-            Open {isAdmin ? 'Admin Dashboard' : 'My Dashboard'}
-          </button>
+        <div className="space-y-3">
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate(isAdmin ? '/admin' : isOwnerEmail ? '/admin-setup' : '/dashboard')}
+              className="px-5 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
+            >
+              Open {isAdmin ? 'Admin Dashboard' : isOwnerEmail ? 'Owner Setup' : 'My Dashboard'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="px-5 py-2.5 bg-white border border-[#DCE5DF] text-[#111C16] text-sm font-medium rounded-lg hover:bg-[#F3F6F4] cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+          <GoogleSignInButton
+            loading={googleLoading}
+            onClick={async () => {
+              setErrorMsg('');
+              setGoogleLoading(true);
+              try {
+                const res = await loginWithGoogle();
+                if (res.isAdmin) navigate('/admin');
+                else if (res.isOwnerEmail) navigate('/admin-setup');
+                else navigate('/dashboard');
+              } catch (err) {
+                setErrorMsg(formatAuthError(err));
+              } finally {
+                setGoogleLoading(false);
+              }
+            }}
+            label="Switch Google Account"
+          />
+          {errorMsg && (
+            <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] px-3 py-2 rounded-lg text-left">
+              {errorMsg}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -54,14 +96,21 @@ export function LoginPage({ navigate }: { navigate: (path: string) => void }) {
 
   const handleGoogle = async () => {
     setErrorMsg('');
-    setLoading(true);
+    setSuccessMsg('');
+    setGoogleLoading(true);
     try {
-      await loginWithGoogle();
-      navigate('/dashboard');
+      const result = await loginWithGoogle();
+      if (result.isAdmin) {
+        navigate('/admin');
+      } else if (result.isOwnerEmail) {
+        navigate('/admin-setup');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err) {
       setErrorMsg(formatAuthError(err));
     } finally {
-      setLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -78,6 +127,24 @@ export function LoginPage({ navigate }: { navigate: (path: string) => void }) {
               : 'Access your Organic Veg Box orders, addresses, and subscriptions.'}
           </p>
         </div>
+
+        {!resetMode && (
+          <div className="space-y-4">
+            <GoogleSignInButton
+              onClick={handleGoogle}
+              loading={googleLoading}
+              disabled={loading}
+              label="Continue with Google"
+            />
+            <div className="relative flex items-center justify-center">
+              <div className="border-t border-[#E2E8E3] w-full" />
+              <span className="bg-white px-3 text-xs text-[#5B6D62] whitespace-nowrap">
+                or sign in with email
+              </span>
+              <div className="border-t border-[#E2E8E3] w-full" />
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
@@ -113,31 +180,12 @@ export function LoginPage({ navigate }: { navigate: (path: string) => void }) {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || googleLoading}
             className="w-full py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg hover:bg-[#154A2E] disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Please wait...' : resetMode ? 'Send Reset Link' : 'Sign In with Email'}
           </button>
         </form>
-
-        {!resetMode && (
-          <>
-            <div className="relative flex items-center justify-center">
-              <div className="border-t border-[#E2E8E3] w-full" />
-              <span className="bg-white px-3 text-xs text-[#5B6D62]">or</span>
-              <div className="border-t border-[#E2E8E3] w-full" />
-            </div>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleGoogle}
-              className="w-full py-2.5 bg-white border border-[#DCE5DF] text-[#111C16] text-sm font-medium rounded-lg hover:bg-[#F3F6F4] cursor-pointer"
-            >
-              Continue with Google
-            </button>
-          </>
-        )}
 
         <div className="pt-2 border-t border-[#EEF2EF] flex flex-col gap-2 text-xs text-[#4F6056]">
           <button
@@ -184,6 +232,7 @@ export function RegisterPage({ navigate }: { navigate: (path: string) => void })
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -200,6 +249,25 @@ export function RegisterPage({ navigate }: { navigate: (path: string) => void })
     }
   };
 
+  const handleGoogleSignUp = async () => {
+    setErrorMsg('');
+    setGoogleLoading(true);
+    try {
+      const result = await loginWithGoogle();
+      if (result.isAdmin) {
+        navigate('/admin');
+      } else if (result.isOwnerEmail) {
+        navigate('/admin-setup');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   return (
     <div className="max-w-md mx-auto px-4 py-14">
       <div className="bg-white border border-[#E2E8E3] rounded-2xl p-6 sm:p-8 space-y-6">
@@ -208,6 +276,21 @@ export function RegisterPage({ navigate }: { navigate: (path: string) => void })
           <p className="text-sm text-[#4F6056]">
             Register to save delivery addresses, place orders, and manage subscriptions.
           </p>
+        </div>
+
+        <GoogleSignInButton
+          onClick={handleGoogleSignUp}
+          loading={googleLoading}
+          disabled={loading}
+          label="Sign Up with Google"
+        />
+
+        <div className="relative flex items-center justify-center">
+          <div className="border-t border-[#E2E8E3] w-full" />
+          <span className="bg-white px-3 text-xs text-[#5B6D62] whitespace-nowrap">
+            or register with email
+          </span>
+          <div className="border-t border-[#E2E8E3] w-full" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -260,32 +343,12 @@ export function RegisterPage({ navigate }: { navigate: (path: string) => void })
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || googleLoading}
             className="w-full py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg hover:bg-[#154A2E] disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Creating Account...' : 'Create Customer Account'}
           </button>
         </form>
-
-        <button
-          type="button"
-          disabled={loading}
-          onClick={async () => {
-            setErrorMsg('');
-            setLoading(true);
-            try {
-              await loginWithGoogle();
-              navigate('/dashboard');
-            } catch (err) {
-              setErrorMsg(formatAuthError(err));
-            } finally {
-              setLoading(false);
-            }
-          }}
-          className="w-full py-2.5 bg-white border border-[#DCE5DF] text-[#111C16] text-sm font-medium rounded-lg hover:bg-[#F3F6F4] cursor-pointer"
-        >
-          Sign Up with Google
-        </button>
 
         <p className="text-xs text-[#4F6056] pt-2 border-t border-[#EEF2EF]">
           Already registered?{' '}
@@ -431,13 +494,31 @@ export function AdminSetupPage({ navigate }: { navigate: (path: string) => void 
                 <p className="text-xs text-[#B91C1C]">
                   This account ({firebaseUser.email}) is not the designated owner account ({OWNER_EMAIL}). Customers cannot elevate themselves to Admin.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="px-4 py-2 bg-white border border-[#FECACA] text-[#B91C1C] text-xs font-medium rounded-lg cursor-pointer"
-                >
-                  Sign Out & Switch to Owner Account
-                </button>
+                <div className="space-y-2">
+                  <GoogleSignInButton
+                    loading={loading}
+                    onClick={async () => {
+                      setErrorMsg('');
+                      setInfoMsg('');
+                      setLoading(true);
+                      try {
+                        await loginWithGoogle();
+                      } catch (err) {
+                        setErrorMsg(formatAuthError(err));
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                    label={`Sign In with Google (${OWNER_EMAIL})`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void logout()}
+                    className="w-full px-4 py-2 bg-white border border-[#FECACA] text-[#B91C1C] text-xs font-medium rounded-lg cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -484,6 +565,31 @@ export function AdminSetupPage({ navigate }: { navigate: (path: string) => void 
           </div>
         ) : (
           <div className="space-y-4">
+            <GoogleSignInButton
+              loading={loading}
+              onClick={async () => {
+                setErrorMsg('');
+                setInfoMsg('');
+                setLoading(true);
+                try {
+                  await loginWithGoogle();
+                } catch (err) {
+                  setErrorMsg(formatAuthError(err));
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              label={`Sign In with Google (${OWNER_EMAIL})`}
+            />
+
+            <div className="relative flex items-center justify-center">
+              <div className="border-t border-[#E2E8E3] w-full" />
+              <span className="bg-white px-3 text-xs text-[#5B6D62] whitespace-nowrap">
+                or use owner password
+              </span>
+              <div className="border-t border-[#E2E8E3] w-full" />
+            </div>
+
             <div className="flex gap-1 p-1 bg-[#EFF3F0] rounded-lg">
               <button
                 type="button"
@@ -553,25 +659,6 @@ export function AdminSetupPage({ navigate }: { navigate: (path: string) => void 
                   : 'Sign In as Owner'}
               </button>
             </form>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={async () => {
-                setErrorMsg('');
-                setLoading(true);
-                try {
-                  await loginWithGoogle();
-                } catch (err) {
-                  setErrorMsg(formatAuthError(err));
-                } finally {
-                  setLoading(false);
-                }
-              }}
-              className="w-full py-2.5 bg-white border border-[#DCE5DF] text-[#111C16] text-sm font-medium rounded-lg hover:bg-[#F3F6F4] cursor-pointer"
-            >
-              Sign In with Google ({OWNER_EMAIL})
-            </button>
           </div>
         )}
 

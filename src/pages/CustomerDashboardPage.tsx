@@ -12,7 +12,8 @@ import {
 } from 'firebase/firestore';
 import { LogOut, MapPin, Package, RefreshCw, Settings, User } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import { useAuth } from '../contexts/AuthContext';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import type { DeliveryAddress, Order, Subscription } from '../types';
 
 type TabKey = 'orders' | 'subscriptions' | 'addresses' | 'settings';
@@ -22,11 +23,13 @@ export function CustomerDashboardPage({ navigate }: { navigate: (path: string) =
     firebaseUser,
     profile,
     isAdmin,
+    loginWithGoogle,
     logout,
     resendVerificationEmail,
     refreshSession,
     sendResetPassword,
   } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const [tab, setTab] = useState<TabKey>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -94,16 +97,40 @@ export function CustomerDashboardPage({ navigate }: { navigate: (path: string) =
 
   if (!firebaseUser) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-5">
         <h1 className="font-display text-2xl font-semibold text-[#111C16]">Customer Dashboard</h1>
-        <p className="text-sm text-[#4F6056]">Sign in to view your orders, subscriptions, and saved addresses.</p>
-        <button
-          type="button"
-          onClick={() => navigate('/login')}
-          className="px-6 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
-        >
-          Sign In
-        </button>
+        <p className="text-sm text-[#4F6056]">
+          Sign in to view your orders, subscriptions, and saved addresses.
+        </p>
+        <div className="space-y-3">
+          <GoogleSignInButton
+            loading={googleLoading}
+            onClick={async () => {
+              setErrorMsg('');
+              setGoogleLoading(true);
+              try {
+                await loginWithGoogle();
+              } catch (err) {
+                setErrorMsg(formatAuthError(err));
+              } finally {
+                setGoogleLoading(false);
+              }
+            }}
+            label="Continue with Google"
+          />
+          {errorMsg && (
+            <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] px-3 py-2 rounded-lg text-left">
+              {errorMsg}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="w-full px-6 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg hover:bg-[#154A2E] cursor-pointer"
+          >
+            Sign In with Email
+          </button>
+        </div>
       </div>
     );
   }

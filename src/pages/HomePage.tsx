@@ -1,14 +1,19 @@
 import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Sprout, Truck, CalendarCheck, ShieldCheck } from 'lucide-react';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
 import { IMAGE_ASSETS } from '../lib/defaults';
 import { ProductCard } from '../components/ProductCard';
 import type { Product } from '../types';
 
 export function HomePage({ navigate }: { navigate: (path: string) => void }) {
+  const { firebaseUser, loginWithGoogle } = useAuth();
   const { settings, products } = useStore();
   const [openFaq, setOpenFaq] = useState<string | null>(settings.faqs?.[0]?.id || null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
 
   const featuredProducts = products.slice(0, 3);
 
@@ -44,7 +49,33 @@ export function HomePage({ navigate }: { navigate: (path: string) => void }) {
               >
                 <span>Explore Subscription</span>
               </button>
+              {!firebaseUser && (
+                <GoogleSignInButton
+                  loading={googleLoading}
+                  onClick={async () => {
+                    setAuthError('');
+                    setGoogleLoading(true);
+                    try {
+                      const res = await loginWithGoogle();
+                      if (res.isAdmin) navigate('/admin');
+                      else if (res.isOwnerEmail) navigate('/admin-setup');
+                      else navigate('/dashboard');
+                    } catch (err) {
+                      setAuthError(formatAuthError(err));
+                    } finally {
+                      setGoogleLoading(false);
+                    }
+                  }}
+                  label="Sign in with Google"
+                  className="!w-auto py-3 px-5"
+                />
+              )}
             </div>
+            {authError && (
+              <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] px-3 py-2 rounded-lg max-w-md">
+                {authError}
+              </p>
+            )}
             <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[#E2E8E3]">
               <div>
                 <p className="font-mono text-lg font-semibold text-[#111C16]">

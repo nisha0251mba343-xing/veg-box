@@ -21,7 +21,8 @@ import {
   Users,
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import { useAuth } from '../contexts/AuthContext';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
 import { DEFAULT_FINANCIAL_SETTINGS, IMAGE_ASSETS } from '../lib/defaults';
 import { AdminFinancialsTab } from '../components/admin/AdminFinancialsTab';
@@ -70,7 +71,8 @@ const SUB_STATUSES: SubscriptionStatus[] = [
 ];
 
 export function AdminDashboardPage({ navigate }: { navigate: (path: string) => void }) {
-  const { firebaseUser, isAdmin, loading: authLoading, getIdToken } = useAuth();
+  const { firebaseUser, isAdmin, loading: authLoading, getIdToken, loginWithGoogle } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
   const { settings, products, categories, plans, isSeeded } = useStore();
 
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -272,28 +274,53 @@ export function AdminDashboardPage({ navigate }: { navigate: (path: string) => v
 
   if (!firebaseUser || !isAdmin) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-5">
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-5">
         <h1 className="font-display text-3xl font-semibold text-[#111C16]">
           Admin Access Restricted
         </h1>
         <p className="text-sm text-[#4F6056] leading-relaxed">
           Only the verified store owner account can access the Organic Veg Box Admin Dashboard. Ordinary customer accounts do not have permission to view or modify business records.
         </p>
-        <div className="flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/admin-setup')}
-            className="px-5 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
-          >
-            Owner Portal & Activation
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="px-5 py-2.5 bg-white border border-[#DCE5DF] text-sm font-medium rounded-lg cursor-pointer"
-          >
-            Return Home
-          </button>
+        <div className="space-y-3">
+          <GoogleSignInButton
+            loading={googleLoading}
+            onClick={async () => {
+              setAdminError('');
+              setGoogleLoading(true);
+              try {
+                const res = await loginWithGoogle();
+                if (!res.isAdmin) {
+                  navigate('/admin-setup');
+                }
+              } catch (err) {
+                setAdminError(formatAuthError(err));
+              } finally {
+                setGoogleLoading(false);
+              }
+            }}
+            label="Sign In with Google as Owner"
+          />
+          {adminError && (
+            <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] px-3 py-2 rounded-lg text-left">
+              {adminError}
+            </p>
+          )}
+          <div className="flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/admin-setup')}
+              className="flex-1 px-5 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
+            >
+              Owner Portal & Activation
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="flex-1 px-5 py-2.5 bg-white border border-[#DCE5DF] text-sm font-medium rounded-lg cursor-pointer"
+            >
+              Return Home
+            </button>
+          </div>
         </div>
       </div>
     );

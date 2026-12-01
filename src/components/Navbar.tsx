@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Menu, ShoppingBag, User, X } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
+import { LogOut, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { GoogleIcon, GoogleSignInButton } from './GoogleSignInButton';
+import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
 
 export type AppRoute =
@@ -24,9 +25,11 @@ interface NavbarProps {
 }
 
 export function Navbar({ currentPath, navigate }: NavbarProps) {
-  const { firebaseUser, isAdmin } = useAuth();
+  const { firebaseUser, isAdmin, loginWithGoogle, logout } = useAuth();
   const { settings, cartCount, setCartOpen } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [navError, setNavError] = useState('');
 
   const navItems = [
     { label: 'Shop', path: '/shop' },
@@ -38,21 +41,42 @@ export function Navbar({ currentPath, navigate }: NavbarProps) {
 
   const handleNav = (path: string) => {
     setMobileOpen(false);
+    setNavError('');
     navigate(path);
+  };
+
+  const handleNavbarGoogleLogin = async () => {
+    setNavError('');
+    setGoogleLoading(true);
+    try {
+      const result = await loginWithGoogle();
+      setMobileOpen(false);
+      if (result.isAdmin) {
+        navigate('/admin');
+      } else if (result.isOwnerEmail) {
+        navigate('/admin-setup');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setNavError(formatAuthError(err));
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAFBF9]/95 backdrop-blur-sm border-b border-[#E2E8E3]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
           onClick={() => handleNav('/')}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1B5E3A] rounded"
+          className="flex items-center gap-2 text-left min-w-0 shrink cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1B5E3A] rounded"
         >
           <svg
-            width="28"
-            height="28"
+            width="26"
+            height="26"
             viewBox="0 0 28 28"
             fill="none"
             aria-hidden="true"
@@ -71,13 +95,13 @@ export function Navbar({ currentPath, navigate }: NavbarProps) {
               fill="#DDF0E4"
             />
           </svg>
-          <span className="font-display text-lg font-semibold tracking-tight text-[#111C16]">
+          <span className="font-display text-sm sm:text-lg font-semibold tracking-tight text-[#111C16] truncate">
             {settings.businessName || 'Organic Veg Box'}
           </span>
         </button>
 
         {/* Zone 2: Navigation Links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4F6056]">
+        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#4F6056]">
           {navItems.map((item) => {
             const active = currentPath === item.path;
             return (
@@ -98,49 +122,85 @@ export function Navbar({ currentPath, navigate }: NavbarProps) {
         </nav>
 
         {/* Zone 3: Primary Actions */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setCartOpen(true)}
             aria-label="Open shopping cart"
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-[#111C16] bg-white border border-[#DCE5DF] rounded-lg hover:bg-[#F3F6F4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-[#111C16] bg-white border border-[#DCE5DF] rounded-lg hover:bg-[#F3F6F4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4 text-[#1B5E3A]" />
             <span className="font-mono text-xs">{cartCount}</span>
           </button>
 
           {firebaseUser ? (
-            <button
-              type="button"
-              onClick={() => handleNav(isAdmin ? '/admin' : '/dashboard')}
-              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg hover:bg-[#154A2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <User className="w-4 h-4" />
-              <span>{isAdmin ? 'Admin Console' : 'My Account'}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => handleNav(isAdmin ? '/admin' : '/dashboard')}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-[#1B5E3A] rounded-lg hover:bg-[#154A2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <User className="w-4 h-4" />
+                <span>{isAdmin ? 'Admin Console' : 'My Account'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                title={`Signed in as ${firebaseUser.email || 'user'} — Sign out`}
+                aria-label="Sign out"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-[#4F6056] bg-white border border-[#DCE5DF] rounded-lg hover:bg-[#F3F6F4] hover:text-[#111C16] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </>
           ) : (
-            <button
-              type="button"
-              onClick={() => handleNav('/login')}
-              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg hover:bg-[#154A2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Sign In
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={googleLoading}
+                onClick={() => void handleNavbarGoogleLogin()}
+                className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-[#111C16] bg-white border border-[#DCE5DF] rounded-lg hover:bg-[#F3F6F4] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <GoogleIcon size={16} />
+                <span>{googleLoading ? 'Signing in...' : 'Google Sign In'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNav('/login')}
+                className="hidden md:inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg hover:bg-[#154A2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Sign In
+              </button>
+            </>
           )}
 
           <button
             type="button"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label="Toggle navigation menu"
-            className="md:hidden p-2 text-[#111C16] rounded-lg border border-[#DCE5DF] bg-white cursor-pointer"
+            className="lg:hidden p-2 text-[#111C16] rounded-lg border border-[#DCE5DF] bg-white shrink-0 cursor-pointer"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileOpen ? <X className="w-4 h-4 sm:w-5 sm:h-5" /> : <Menu className="w-4 h-4 sm:w-5 sm:h-5" />}
           </button>
         </div>
       </div>
 
+      {navError && (
+        <div className="bg-[#FEF2F2] border-t border-[#FECACA] px-4 py-2 text-xs text-[#B91C1C] flex items-center justify-between gap-4 max-w-7xl mx-auto">
+          <span>{navError}</span>
+          <button
+            type="button"
+            onClick={() => setNavError('')}
+            className="font-medium underline shrink-0 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#E2E8E3] bg-white px-4 py-4 space-y-2">
+        <div className="lg:hidden border-t border-[#E2E8E3] bg-white px-4 py-4 space-y-2">
           {navItems.map((item) => (
             <button
               key={item.path}
@@ -155,23 +215,47 @@ export function Navbar({ currentPath, navigate }: NavbarProps) {
               {item.label}
             </button>
           ))}
-          <div className="pt-2 border-t border-[#E2E8E3]">
+          <div className="pt-2 border-t border-[#E2E8E3] space-y-2">
             {firebaseUser ? (
-              <button
-                type="button"
-                onClick={() => handleNav(isAdmin ? '/admin' : '/dashboard')}
-                className="w-full px-4 py-2.5 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg cursor-pointer"
-              >
-                {isAdmin ? 'Admin Console' : 'My Account'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleNav(isAdmin ? '/admin' : '/dashboard')}
+                  className="w-full px-4 py-2.5 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg cursor-pointer"
+                >
+                  {isAdmin ? 'Admin Console' : 'My Account'}
+                </button>
+                <GoogleSignInButton
+                  onClick={handleNavbarGoogleLogin}
+                  loading={googleLoading}
+                  label="Switch Google Account"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void logout();
+                  }}
+                  className="w-full px-4 py-2 text-xs font-medium text-[#4F6056] border border-[#DCE5DF] rounded-lg cursor-pointer"
+                >
+                  Sign Out ({firebaseUser.email})
+                </button>
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={() => handleNav('/login')}
-                className="w-full px-4 py-2.5 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg cursor-pointer"
-              >
-                Sign In / Register
-              </button>
+              <>
+                <GoogleSignInButton
+                  onClick={handleNavbarGoogleLogin}
+                  loading={googleLoading}
+                  label="Continue with Google"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleNav('/login')}
+                  className="w-full px-4 py-2.5 text-sm font-medium text-white bg-[#1B5E3A] rounded-lg cursor-pointer"
+                >
+                  Sign In / Register with Email
+                </button>
+              </>
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,6 +10,13 @@ export function ContactPage() {
 
   const [name, setName] = useState(firebaseUser?.displayName || '');
   const [email, setEmail] = useState(firebaseUser?.email || '');
+
+  useEffect(() => {
+    if (firebaseUser) {
+      setName((prev) => prev || firebaseUser.displayName || '');
+      setEmail((prev) => prev || firebaseUser.email || '');
+    }
+  }, [firebaseUser]);
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);

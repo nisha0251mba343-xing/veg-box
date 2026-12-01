@@ -1,12 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../contexts/AuthContext';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
 import type { DeliveryAddress, PaymentMethod } from '../types';
 
 export function CheckoutPage({ navigate }: { navigate: (path: string) => void }) {
-  const { firebaseUser, profile, getIdToken, resendVerificationEmail, refreshSession } = useAuth();
+  const {
+    firebaseUser,
+    profile,
+    getIdToken,
+    loginWithGoogle,
+    resendVerificationEmail,
+    refreshSession,
+  } = useAuth();
   const {
     cart,
     cartSubtotal,
@@ -31,14 +39,16 @@ export function CheckoutPage({ navigate }: { navigate: (path: string) => void })
   });
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
-  // Stable idempotency key per checkout session to block accidental double-submit
+  // Stable idempotency key per cart item/quantity snapshot to block accidental double-submit
+  const itemSig = cart.map((i) => `${i.product.id}:${i.quantity}`).join('|');
   const idempotencyKey = useMemo(() => {
-    const itemSig = cart.map((i) => `${i.product.id}:${i.quantity}`).join('|');
-    return `ovb-${Date.now()}-${btoa(unescape(encodeURIComponent(itemSig))).slice(0, 16)}`;
-  }, [cart.length]);
+    const safeSig = itemSig || 'empty';
+    return `ovb-${Date.now()}-${btoa(unescape(encodeURIComponent(safeSig))).slice(0, 16)}`;
+  }, [itemSig]);
 
   useEffect(() => {
     if (!firebaseUser) return;
@@ -71,28 +81,50 @@ export function CheckoutPage({ navigate }: { navigate: (path: string) => void })
 
   if (!firebaseUser) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-5">
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-5">
         <h1 className="font-display text-3xl font-semibold text-[#111C16]">
           Sign in to Complete Checkout
         </h1>
         <p className="text-sm text-[#4F6056]">
           Customer orders are linked to your verified account so you can track deliveries and order history securely.
         </p>
-        <div className="flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="px-6 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/register')}
-            className="px-6 py-2.5 bg-white border border-[#DCE5DF] text-[#111C16] text-sm font-medium rounded-lg cursor-pointer"
-          >
-            Create Account
-          </button>
+        <div className="space-y-3 pt-1">
+          <GoogleSignInButton
+            loading={googleLoading}
+            onClick={async () => {
+              setErrorMsg('');
+              setGoogleLoading(true);
+              try {
+                await loginWithGoogle();
+              } catch (err) {
+                setErrorMsg(formatAuthError(err));
+              } finally {
+                setGoogleLoading(false);
+              }
+            }}
+            label="Continue with Google"
+          />
+          {errorMsg && (
+            <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] px-3 py-2 rounded-lg text-left">
+              {errorMsg}
+            </p>
+          )}
+          <div className="flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="flex-1 px-5 py-2.5 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg cursor-pointer"
+            >
+              Sign In with Email
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/register')}
+              className="flex-1 px-5 py-2.5 bg-white border border-[#DCE5DF] text-[#111C16] text-sm font-medium rounded-lg cursor-pointer"
+            >
+              Create Account
+            </button>
+          </div>
         </div>
       </div>
     );

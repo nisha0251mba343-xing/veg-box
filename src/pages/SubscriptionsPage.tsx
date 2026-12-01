@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAuth } from '../contexts/AuthContext';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { formatAuthError, useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
 import type { DeliveryAddress, Subscription, SubscriptionPlan } from '../types';
 
 export function SubscriptionsPage({ navigate }: { navigate: (path: string) => void }) {
-  const { firebaseUser, profile, getIdToken } = useAuth();
+  const { firebaseUser, profile, getIdToken, loginWithGoogle } = useAuth();
   const { plans, settings } = useStore();
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [mySubscriptions, setMySubscriptions] = useState<Subscription[]>([]);
@@ -20,6 +21,7 @@ export function SubscriptionsPage({ navigate }: { navigate: (path: string) => vo
   const [pinCode, setPinCode] = useState('');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -164,13 +166,33 @@ export function SubscriptionsPage({ navigate }: { navigate: (path: string) => vo
 
               <div>
                 {!firebaseUser ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/login')}
-                    className="w-full px-5 py-3 bg-[#1B5E3A] text-white text-sm font-medium rounded-lg hover:bg-[#154A2E] cursor-pointer"
-                  >
-                    Sign In to Subscribe
-                  </button>
+                  <div className="space-y-2">
+                    <GoogleSignInButton
+                      loading={googleLoading}
+                      onClick={async () => {
+                        setErrorMsg('');
+                        setGoogleLoading(true);
+                        try {
+                          await loginWithGoogle();
+                          if (plan.isActive && isConfigured) {
+                            setSelectedPlan(plan);
+                          }
+                        } catch (err) {
+                          setErrorMsg(formatAuthError(err));
+                        } finally {
+                          setGoogleLoading(false);
+                        }
+                      }}
+                      label="Continue with Google to Subscribe"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => navigate('/login')}
+                      className="w-full py-1.5 text-xs font-medium text-[#1B5E3A] hover:underline cursor-pointer"
+                    >
+                      Or sign in with email
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -192,6 +214,12 @@ export function SubscriptionsPage({ navigate }: { navigate: (path: string) => vo
           );
         })}
       </div>
+
+      {!selectedPlan && errorMsg && (
+        <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 rounded-xl">
+          {errorMsg}
+        </p>
+      )}
 
       {successMsg && (
         <div className="bg-[#EEF5F0] border border-[#BFE0C9] text-[#14472B] px-5 py-4 rounded-xl text-sm flex items-center justify-between gap-4">
